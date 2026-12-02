@@ -559,7 +559,16 @@ fn compress_video(input: &Path, output: &Path, crf: &str) -> Result<(), String> 
     }
 
     let ffmpeg = embedded_ffmpeg_path()?;
-    let result = Command::new(ffmpeg)
+    let mut command = Command::new(ffmpeg);
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+
+        // Prevent FFmpeg from opening a console window for each video.
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    let result = command
         .arg("-hide_banner")
         .arg("-i")
         .arg(input)
